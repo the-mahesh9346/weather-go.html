@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Weather Radar + Satellite</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      background: #000;
+      color: white;
+    }
+    #input-section {
+      padding: 10px;
+      background: #222;
+      text-align: center;
+    }
+    input[type="text"] {
+      padding: 10px;
+      width: 60%;
+      margin-right: 10px;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #mapContainer {
+      width: 100%;
+      height: 60vh;
+      background: #111;
+    }
+    #weather {
+      padding: 15px;
+      background: #111;
+    }
+    #chartContainer {
+      width: 100%;
+      height: 40vh;
+      padding: 10px;
+      background: #111;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="input-section">
+    <input type="text" id="locationInput" placeholder="Enter location (e.g., Hyderabad)" />
+    <button onclick="updateLiveMapAndWeather()">Search</button>
+  </div>
+
+  <div id="mapContainer">
+    <iframe id="liveMap" src="https://embed.windy.com/embed2.html?lat=20.59&lon=78.96&detailLat=20.59&detailLon=78.96&width=100%25&height=100%25&zoom=5&level=surface&overlay=rain&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1"></iframe>
+  </div>
+
+  <div id="weather">
+    <h2>Live Weather Report</h2>
+    <p><strong>Location:</strong> <span id="loc"></span></p>
+    <p><strong>Temperature:</strong> <span id="temp"></span> °C</p>
+    <p><strong>Humidity:</strong> <span id="humidity"></span>%</p>
+    <p><strong>Wind:</strong> <span id="wind"></span> m/s</p>
+    <p><strong>Condition:</strong> <span id="condition"></span></p>
+  </div>
+
+  <div id="chartContainer">
+    <canvas id="weatherChart"></canvas>
+  </div>
+
+  <script>
+    const apiKey = "f00c38e0279b7bc85480c3fe775d518c";
+
+    async function updateLiveMapAndWeather() {
+      const loc = document.getElementById("locationInput").value;
+      if (!loc) return;
+
+      const geo = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(loc)}`);
+      const geoData = await geo.json();
+      const lat = geoData[0].lat;
+      const lon = geoData[0].lon;
+
+      document.getElementById("liveMap").src = `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${lat}&detailLon=${lon}&width=100%25&height=100%25&zoom=7&level=surface&overlay=rain&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1`;
+
+      fetchWeather(lat, lon, loc);
+    }
+
+    async function fetchWeather(lat, lon, name) {
+      const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`);
+      const data = await res.json();
+
+      document.getElementById("loc").innerText = name;
+      document.getElementById("temp").innerText = data.main.temp;
+      document.getElementById("humidity").innerText = data.main.humidity;
+      document.getElementById("wind").innerText = data.wind.speed;
+      document.getElementById("condition").innerText = data.weather[0].description;
+
+      updateChart(data.main.temp, data.main.humidity, data.wind.speed);
+    }
+
+    function updateChart(temp, humidity, wind) {
+      const ctx = document.getElementById("weatherChart").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Temperature (°C)", "Humidity (%)", "Wind (m/s)"],
+          datasets: [
+            {
+              label: "Weather Data",
+              data: [temp, humidity, wind],
+              backgroundColor: ["#3498db", "#2ecc71", "#e67e22"],
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+            },
+          },
+        },
+      });
+    }
+  </script>
+</body>
+</html>
+</body>
+</html>
